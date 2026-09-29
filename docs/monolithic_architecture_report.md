@@ -1,10 +1,10 @@
 # BAB 4.2 Arsitektur Baseline Monolithic
 
-Dokumen ini merangkum analisis arsitektural dari *baseline* Monolithic pada aplikasi *frontend* e-commerce "Cheerfully". Repositori ini bertindak sebagai Variabel Kontrol (*Control Variable*) dalam eksperimen perbandingan kinerja dan skalabilitas arsitektur terhadap pendekatan *Micro-Frontend*. Keseluruhan penjelasan berfokus secara eksklusif pada arsitektur *frontend*, dengan mengasumsikan layanan *backend* dan basis data eksternal sebagai sistem *black-box*.
+Dokumen ini merangkum analisis arsitektural dari *baseline* Monolithic pada aplikasi *frontend* e-commerce "Cheerfully". Keseluruhan penjelasan berfokus secara eksklusif pada arsitektur *frontend*, dengan mengasumsikan layanan *backend* dan basis data eksternal sebagai sistem *black-box*.
 
 ## 1. Struktur Aplikasi (Application Structure)
 
-Sistem basis kode *frontend* ini dikembangkan menggunakan kerangka kerja Next.js 15 dengan paradigma *App Router*. Struktur internal dirancang secara sistematis untuk mencegah kopling yang berlebihan (*tight coupling*). Berikut adalah pemetaan hierarkis dari direktori utama `src/`:
+Sistem basis kode *frontend* ini dikembangkan menggunakan kerangka kerja Next.js 16 dengan paradigma *App Router*. Struktur internal dirancang secara sistematis untuk mencegah kopling yang berlebihan (*tight coupling*). Berikut adalah pemetaan hierarkis dari direktori utama `src/`:
 
 ```text
 src/
@@ -134,8 +134,26 @@ flowchart TD
     GlobalState -->|State Consumption| SharedLayer
     DomainModules -->|Module Resolution| SharedLayer
     
-    SharedLayer <-->|Asynchronous Fetch| BackendAPI
+    subgraph BackendSys [Backend]
+        ExpressAPI[Express REST API]
+    end
+    DB[(Database)]
+    
+    SharedLayer -->|HTTP Request| ExpressAPI
+    ExpressAPI -->|JSON Response Payload| SharedLayer
+    
+    ExpressAPI -->|SQL Query| DB
+    DB -->|Query Result| ExpressAPI
 ```
+
+#### Penjelasan Alur Arsitektur (Architecture Flow Narrative)
+Untuk memudahkan penulisan narasi tesis, berikut adalah penjelasan logis dari alur eksekusi pada diagram di atas:
+
+1. **Fase Permintaan & Intersepsi (Middleware):** Segala bentuk permintaan (*HTTP Request*) dari **Web Browser** akan diterima terlebih dahulu oleh **Middleware**. Middleware bertindak sebagai "penjaga gerbang" yang akan meneruskan rute secara langsung (*Route Passthrough*) untuk halaman publik, atau melakukan validasi otorisasi (*JWT Validation*) jika pengguna mencoba mengakses rute administratif.
+2. **Fase Inisiasi & Provider (App Router & Global State):** Setelah diizinkan lewat, **App Route** yang bersangkutan akan dieksekusi. Tugas krusial lapisan ini adalah memasang (*Mount Provider*) **Global Providers & State Management** (seperti *NextAuth* untuk sesi dan *Next-Intl* untuk bahasa) agar status global ini tersedia untuk seluruh anak komponen di bawahnya.
+3. **Fase Komposisi Modul (Domain Logic Modules):** Setelah inisiasi status selesai, Rute akan merender antarmuka utama dengan memanggil **Domain Logic Modules** (modul spesifik seperti *Shop*, *Auth*, *Admin*). Setiap modul beroperasi secara mandiri, tetapi diizinkan untuk membaca status aplikasi (*State Consumption*) dari *Global State*.
+4. **Fase Eksekusi Bersama (Shared Utilities):** Ketika modul domain membutuhkan tata letak komponen dasar (misal: tombol, input) atau fungsi komunikasi HTTP, modul tersebut akan mengakses **Shared Utilities** (*Module Resolution*). Lapisan ini mencegah terjadinya duplikasi kode di antara domain-domain yang berbeda.
+5. **Fase Komunikasi Eksternal (Backend & Database):** Untuk transaksi data dinamis, *HTTP API Fetcher* yang berada di dalam *Shared Utilities* akan melontarkan permintaan (*HTTP Request*) menuju sistem **Backend (Express REST API)**. Backend tersebut mengeksekusi kueri ke **Database**, dan akhirnya mengembalikan data dalam bentuk **JSON Response Payload** ke aplikasi *Frontend* untuk ditampilkan.
 
 ### 5.2. Diagram Sekuensial Siklus Pengambilan Data Frontend
 
@@ -144,34 +162,47 @@ Diagram sekuensial ini merinci alur eksekusi komponen *frontend* secara internal
 ```mermaid
 sequenceDiagram
     autonumber
-    participant User as Pengguna (Browser)
-    participant NextRouter as Next.js App Router (RSC)
-    participant GlobalState as Zustand / NextAuth
-    participant DomainUI as Domain Client Component
-    participant DomainSvc as Domain API Service
-    participant SharedFetch as Shared API Fetcher
-    participant ExternalAPI as External Backend API
+    actor User as Pengguna
     
-    User->>NextRouter: Mengakses rute spesifik (Contoh: /id/shop/product-slug)
-    NextRouter->>NextRouter: Resolusi bahasa (i18n) & Kompilasi Server HTML (SSR)
-    NextRouter-->>User: Mengirim kerangka HTML Statis (First Paint)
+    box rgba(255, 255, 200, 0.3) Frontend Monolithic Application
+    participant NextRouter@{ "type": "boundary" } as Next.js App Router
+    participant DomainUI@{ "type": "entity" } as Domain Client Component
+    participant DomainSvc@{ "type": "control" } as Domain API Service
+    participant SharedFetch@{ "type": "control" } as Shared API Fetcher
+    end
     
-    Note over User, DomainUI: Fase Eksekusi Klien (Hydration)
-    User->>DomainUI: Memuat JavaScript Klien
-    DomainUI->>GlobalState: Berlangganan (Subscribe) perubahan Session/Cart
-    GlobalState-->>DomainUI: Mengembalikan status token / keranjang lokal
+    box rgba(200, 200, 255, 0.3) Backend System
+    participant BackendAPI as Express REST API
+    end
     
-    DomainUI->>DomainSvc: Memanggil fungsionalitas fetch data spesifik domain
-    DomainSvc->>SharedFetch: Mempersiapkan argumen dan parameter endpoint
+    User->>NextRouter: Mengakses halaman aplikasi
+    NextRouter->>NextRouter: Resolusi rute komponen
+    NextRouter-->>User: Mengirim kerangka HTML Statis
     
-    Note over SharedFetch: Injeksi Header HTTP secara tersentralisasi
-    SharedFetch->>SharedFetch: Mengambil JWT Token dari GlobalState (NextAuth)
-    SharedFetch->>ExternalAPI: HTTP GET/POST Request dengan Header Authorization
-    ExternalAPI-->>SharedFetch: Resolusi HTTP Response (Data JSON / Error)
+    Note over User, DomainUI: Fase Interaksi dan Eksekusi Klien
+    User->>DomainUI: Berinteraksi dengan antarmuka
     
-    SharedFetch-->>DomainSvc: Penanganan kesalahan HTTP dan ekstraksi Data
-    DomainSvc-->>DomainUI: Pemetaan objek model domain (Domain Model Mapping)
+    DomainUI->>DomainSvc: Meminta data spesifik domain
+    DomainSvc->>SharedFetch: Menyiapkan HTTP request
     
-    DomainUI->>GlobalState: [Opsional] Melakukan mutasi state global (Zustand Set)
-    DomainUI-->>User: Me-render ulang antarmuka pengguna secara dinamis (Interactive UI)
+    SharedFetch->>BackendAPI: Melakukan HTTP Request
+    BackendAPI->>BackendAPI: Memproses request
+    BackendAPI-->>SharedFetch: Mengembalikan HTTP Response
+    
+    SharedFetch-->>DomainSvc: Ekstraksi data respons
+    DomainSvc-->>DomainUI: Memetakan data ke model domain
+    
+    DomainUI->>DomainUI: Memperbarui state komponen
+    DomainUI-->>User: Me-render ulang tampilan data
 ```
+
+#### Penjelasan Siklus Pengambilan Data Frontend
+
+Berikut adalah penjelasan logis dari alur eksekusi komputasi di atas, yang berfokus pada aliran kontrol (*control flow*) arsitektur *Monolithic Frontend*:
+
+1. **Inisialisasi Halaman (Initial Load):** Siklus dimulai ketika **Pengguna** mengakses halaman aplikasi. Permintaan ini ditangkap oleh lapisan *Boundary* yaitu **Next.js App Router** yang melakukan resolusi rute dan mengembalikan kerangka HTML statis, memungkinkan antarmuka termuat dengan cepat.
+2. **Interaksi Klien (Client Interaction):** Setelah terhidrasi (*hydrated*), **Pengguna** dapat berinteraksi secara dinamis. Perubahan ini diterima oleh antarmuka visual yang diwakili oleh entitas **Domain Client Component**.
+3. **Pendelegasian Layanan (Service Delegation):** Untuk menjaga batas pemisahan kepedulian (*separation of concerns*), komponen UI tidak melakukan panggilan *network* secara langsung. Ia mendelegasikan perintah pengambilan data spesifik kepada **Domain API Service** (bertindak sebagai pengontrol logika domain).
+4. **Eksekusi Jaringan (Network Execution):** *Domain API Service* mempersiapkan parameter yang dibutuhkan, lalu menginstruksikan utilitas terpusat **Shared API Fetcher**. *Fetcher* inilah yang merakit detail spesifikasi teknis jaringan lalu melontarkan *HTTP Request* ke **Express REST API** di dalam sistem *Backend*.
+5. **Pemrosesan Backend (Backend Processing):** API mengeksekusi logika bisnis eksternal tersebut dan mengembalikan data yang diformat sebagai *HTTP Response* ke sistem *Frontend*.
+6. **Resolusi dan Render Ulang (Resolution & Re-rendering):** Setelah data respons sampai di *Shared API Fetcher*, ia diserahkan kembali kepada *Domain API Service* untuk dipetakan (*mapped*) menjadi model domain. Data final diterima oleh *Domain Client Component* yang memicu pembaruan status lokal (*state mutation*) dan akhirnya merender ulang tampilan bagi **Pengguna**.
