@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { ShoppingBag, Sparkles, ArrowRight } from 'lucide-react';
+import { ShoppingBag, ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Particles } from '@/shared/components/ui/Particles/Particles';
 import styles from './HeroSection.module.css';

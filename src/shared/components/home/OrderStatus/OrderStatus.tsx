@@ -44,10 +44,11 @@ export function OrderStatus() {
     }
 
     let cancelled = false;
+    const accessToken = session.user.accessToken;
 
     async function fetchOrders() {
       try {
-        const token = (session?.user as any)?.accessToken;
+        const token = accessToken;
         if (!token) return;
 
         const res = await api.get<{ orders: Order[] }>('/orders?limit=3&status=PENDING,PAID,PROCESSING,SHIPPED', {

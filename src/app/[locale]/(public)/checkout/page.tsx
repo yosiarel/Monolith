@@ -8,7 +8,7 @@ import Image from 'next/image';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { QrCode, MapPin, Upload, CheckCircle, ArrowRight } from 'lucide-react';
+import { QrCode, MapPin, Upload, CheckCircle } from 'lucide-react';
 import { formatCurrency } from '@/shared/lib/formatters';
 import { swal } from '@/shared/lib/sweetalert';
 import { api } from '@/shared/lib/api';
@@ -28,6 +28,11 @@ const checkoutSchema = z.object({
 });
 
 type CheckoutFormValues = z.infer<typeof checkoutSchema>;
+
+interface CreatedOrder {
+  id: string;
+  orderNumber: string;
+}
 
 const QRIS_IMAGE_URL = 'https://res.cloudinary.com/dznn7frej/image/upload/v1790674735/QRIS_CHEERFULLY_wutdet.jpg';
 
@@ -82,6 +87,11 @@ export default function CheckoutPage() {
       return;
     }
 
+    if (!paymentProofFile) {
+      swal.error('Bukti Pembayaran Wajib', 'Silakan upload bukti pembayaran sebelum melanjutkan checkout.');
+      return;
+    }
+
     const authToken = session?.user?.accessToken;
     if (!authToken) {
       swal.error(t('sessionExpiredTitle'), t('sessionExpiredMessage'));
@@ -89,6 +99,7 @@ export default function CheckoutPage() {
     }
 
     setIsSubmitting(true);
+    let createdOrderId: string | null = null;
 
     try {
       // 1. Create Order via API
@@ -109,18 +120,15 @@ export default function CheckoutPage() {
         notes: values.notes || undefined,
       };
 
-      const res = await api.post('/orders', orderPayload, { token: authToken });
+      const res = await api.post<CreatedOrder>('/orders', orderPayload, { token: authToken });
       const createdOrder = res.data;
+      createdOrderId = createdOrder.id;
 
-      // 2. Upload Payment Proof if selected
-      if (paymentProofFile && createdOrder.id) {
-        try {
-          const formData = new FormData();
-          formData.append('paymentProof', paymentProofFile);
-          await api.post(`/orders/${createdOrder.id}/payment-proof`, formData, { token: authToken });
-        } catch {
-          // Non-blocking if proof upload fails initially
-        }
+      // 2. Upload the required payment proof before completing checkout
+      if (createdOrder.id) {
+        const formData = new FormData();
+        formData.append('paymentProof', paymentProofFile);
+        await api.post(`/orders/${createdOrder.id}/payment-proof`, formData, { token: authToken });
       }
 
       // 3. Success Feedback
@@ -133,8 +141,15 @@ export default function CheckoutPage() {
 
       clearCart();
       router.push(`/${locale}/checkout/success?orderNumber=${createdOrder.orderNumber}`);
-    } catch (err: any) {
-      swal.error('Gagal Membuat Pesanan', err.message || 'Terjadi kesalahan pada server.');
+    } catch (error: unknown) {
+      if (createdOrderId) {
+        try {
+          await api.delete(`/orders/${createdOrderId}`, { token: authToken });
+        } catch {}
+      }
+
+      const message = error instanceof Error ? error.message : 'Terjadi kesalahan pada server.';
+      swal.error('Gagal Membuat Pesanan', message);
     } finally {
       setIsSubmitting(false);
     }
@@ -305,7 +320,7 @@ export default function CheckoutPage() {
               </div>
 
               <div className={styles.inputGroup}>
-                <label className={styles.label}>Upload Bukti Pembayaran (Opsional)</label>
+                <label className={styles.label}>Upload Bukti Pembayaran *</label>
                 <label htmlFor="paymentProof" className={styles.uploadBox}>
                   <Upload size={32} style={{ margin: '0 auto 8px', color: 'var(--color-primary-dark)' }} />
                   <p style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--color-text-primary)' }}>
@@ -325,7 +340,14 @@ export default function CheckoutPage() {
 
                 {proofPreviewUrl && (
                   <div style={{ textAlign: 'center', marginTop: '12px' }}>
-                    <img src={proofPreviewUrl} alt="Preview Bukti Bayar" className={styles.previewImage} />
+                    <Image
+                      src={proofPreviewUrl}
+                      alt="Preview Bukti Bayar"
+                      className={styles.previewImage}
+                      width={180}
+                      height={180}
+                      unoptimized
+                    />
                   </div>
                 )}
               </div>

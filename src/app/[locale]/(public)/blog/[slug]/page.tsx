@@ -2,6 +2,7 @@
 
 import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
 import { ChevronRight, ArrowLeft } from 'lucide-react';
 import { formatDate } from '@/shared/lib/formatters';
@@ -83,7 +84,13 @@ export default function BlogDetailPage({ params }: BlogDetailPageProps) {
 
           <div className={styles.coverWrapper}>
             {post.coverImage ? (
-              <img src={post.coverImage} alt={title} className={styles.coverImg} />
+              <Image
+                src={post.coverImage}
+                alt={title}
+                className={styles.coverImg}
+                fill
+                sizes="(min-width: 768px) 80vw, 100vw"
+              />
             ) : (
               <span style={{ fontSize: '5rem' }}>📖</span>
             )}

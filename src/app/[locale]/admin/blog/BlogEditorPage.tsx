@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Image from 'next/image';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -340,7 +341,16 @@ export function BlogEditorPage({ token, onSaved, onCancel }: BlogEditorPageProps
                 </label>
                 <span className={styles.fieldHint}>{t('coverImageHint')}</span>
                 {errors.coverImage && <span className={styles.errorText}>{String(errors.coverImage.message)}</span>}
-                {coverPreview && <img src={coverPreview} alt={t('coverPreviewAlt')} className={styles.coverPreview} />}
+                {coverPreview && (
+                  <Image
+                    src={coverPreview}
+                    alt={t('coverPreviewAlt')}
+                    className={styles.coverPreview}
+                    width={800}
+                    height={450}
+                    unoptimized
+                  />
+                )}
               </div>
               <Controller
                 name="isPublished"

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
 import { ShoppingBag, Eye } from 'lucide-react';
 import { formatCurrency } from '@/shared/lib/formatters';
@@ -65,10 +66,12 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
     <div className={styles.card}>
       <Link href={`/${locale}/shop/${product.slug}`} className={styles.imageWrapper}>
         {hasValidImage ? (
-          <img
+          <Image
             src={product.images[0]}
             alt={name}
             className={styles.image}
+            fill
+            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 100vw"
             onError={() => setImgError(true)}
             loading="lazy"
           />
