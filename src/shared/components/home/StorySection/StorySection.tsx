@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useEffect, useState, useMemo } from 'react';
+import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { Canvas } from '@react-three/fiber';
 import { Html, Environment, ContactShadows, PresentationControls } from '@react-three/drei';
@@ -8,6 +9,7 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Sparkles } from 'lucide-react';
+import cloudinaryLoader from '@/shared/lib/cloudinaryLoader';
 import styles from './StorySection.module.css';
 
 if (typeof window !== 'undefined') {
@@ -384,7 +386,15 @@ function SceneContent({ t, sectionRef }: { t: (key: string) => string, sectionRe
                     >
                       <div className={styles.focusImageBg} style={{ backgroundColor: bead.color + '33' }}>
                         {bead.image ? (
-                          <img src={bead.image} alt={t(bead.titleKey)} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit' }} />
+                          <Image
+                            src={bead.image}
+                            alt={t(bead.titleKey)}
+                            width={240}
+                            height={80}
+                            loader={cloudinaryLoader}
+                            sizes="(max-width: 768px) 240px, 280px"
+                            style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit' }}
+                          />
                         ) : (
                           <span className={styles.placeholderEmoji}>{bead.emoji}</span>
                         )}
@@ -418,7 +428,15 @@ function SceneContent({ t, sectionRef }: { t: (key: string) => string, sectionRe
                 {/* Image Top Half (Wide Banner) */}
                 <div className={styles.focusImageBg} style={{ backgroundColor: bead.color + '33' }}>
                   {bead.image ? (
-                    <img src={bead.image} alt={t(bead.titleKey)} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit' }} />
+                    <Image
+                      src={bead.image}
+                      alt={t(bead.titleKey)}
+                      width={240}
+                      height={80}
+                      loader={cloudinaryLoader}
+                      sizes="(max-width: 768px) 240px, 280px"
+                      style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit' }}
+                    />
                   ) : (
                     <span className={styles.placeholderEmoji}>{bead.emoji}</span>
                   )}
