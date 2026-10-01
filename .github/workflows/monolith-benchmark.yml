@@ -19,7 +19,7 @@ jobs:
   benchmark:
     name: "Run Build Benchmark"
     runs-on: ubuntu-latest
-    timeout-minutes: 180  # 3 hours max to be safe
+    timeout-minutes: 180
 
     env:
       NEXT_PUBLIC_API_URL: "https://placeholder-api.example.com"
@@ -75,10 +75,9 @@ jobs:
             echo ""
           done
 
-          echo "✅ All ${ITERATIONS} iterations completed!"
+          echo "All ${ITERATIONS} iterations completed!"
 
-      # ── 6. Display results summary ────────────────────────────────────────
-      - name: "📊 Display results summary"
+      - name: "Display results summary"
         run: |
           echo ""
           echo "============================================"
@@ -91,7 +90,7 @@ jobs:
           echo "  STATISTICS"
           echo "--------------------------------------------"
 
-          # Calculate basic statistics using awk
+
           awk -F',' 'NR > 1 {
             count++;
             sum_time += $2;
@@ -107,7 +106,7 @@ jobs:
             avg_time = sum_time / count;
             avg_size = sum_size / count;
 
-            # Standard deviation
+
             for (i = 1; i <= count; i++) {
               sd_time += (times[i] - avg_time) ^ 2;
               sd_size += (sizes[i] - avg_size) ^ 2;
@@ -134,8 +133,7 @@ jobs:
           echo ""
           echo "============================================"
 
-      # ── 7. Upload CSV as downloadable artifact ────────────────────────────
-      - name: "📤 Upload benchmark results"
+      - name: "Upload benchmark results"
         uses: actions/upload-artifact@v4
         with:
           name: monolith-benchmark-results
