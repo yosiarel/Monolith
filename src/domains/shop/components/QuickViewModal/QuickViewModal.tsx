@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
 import { X, ShoppingBag, ArrowRight } from 'lucide-react';
 import { formatCurrency } from '@/shared/lib/formatters';
@@ -69,10 +70,13 @@ export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
 
         <div className={styles.imageCol}>
           {hasValidImage ? (
-            <img
+            <Image
               src={product.images[0]}
               alt={name}
               className={styles.image}
+              width={600}
+              height={600}
+              sizes="(min-width: 768px) 50vw, 100vw"
               onError={() => setImgError(true)}
             />
           ) : (

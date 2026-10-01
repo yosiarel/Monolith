@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
 import { DotLottieReact } from '@lottiefiles/dotlottie-react';
 import { LottieAnimationType, LOTTIE_ANIMATIONS } from '@/shared/constants/lottie';
 

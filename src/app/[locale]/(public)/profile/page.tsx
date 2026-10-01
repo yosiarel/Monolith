@@ -49,8 +49,9 @@ export default function ProfilePage() {
       const updated = await userApi.updateProfile({ name, phone }, token);
       updateUser(updated);
       swal.toast('Profil berhasil diperbarui!', 'success');
-    } catch (err: any) {
-      swal.error('Gagal memperbarui profil', err.message || 'Terjadi kesalahan.');
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Terjadi kesalahan.';
+      swal.error('Gagal memperbarui profil', message);
     } finally {
       setIsSubmitting(false);
     }

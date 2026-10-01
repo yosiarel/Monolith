@@ -2,6 +2,7 @@
 
 import { useEffect, useState, use } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { ShoppingBag, CreditCard, ChevronRight } from 'lucide-react';
@@ -140,10 +141,13 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
           <div className={styles.gallery}>
             <div className={styles.mainImageWrapper}>
               {hasValidImages ? (
-                <img
+                <Image
                   src={product.images[activeImageIdx] || product.images[0]}
                   alt={name}
                   className={styles.mainImage}
+                  width={800}
+                  height={800}
+                  sizes="(min-width: 1024px) 50vw, 100vw"
                   onError={() => setImgError(true)}
                 />
               ) : (
@@ -162,7 +166,13 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
                     className={`${styles.thumbBtn} ${idx === activeImageIdx ? styles.activeThumb : ''}`}
                     onClick={() => setActiveImageIdx(idx)}
                   >
-                    <img src={img} alt={`${name} ${idx + 1}`} className={styles.thumbImg} />
+                    <Image
+                      src={img}
+                      alt={`${name} ${idx + 1}`}
+                      className={styles.thumbImg}
+                      width={64}
+                      height={64}
+                    />
                   </button>
                 ))}
               </div>

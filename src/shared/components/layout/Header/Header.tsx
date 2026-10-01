@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useSession, signOut } from 'next-auth/react';
 import {
@@ -39,6 +39,7 @@ export function Header() {
   const t = useTranslations('common');
   const locale = useLocale();
   const pathname = usePathname();
+  const router = useRouter();
   const { data: session } = useSession();
 
   const [isScrolled, setIsScrolled] = useState(false);
@@ -100,7 +101,7 @@ export function Header() {
 
   const switchLocale = (newLocale: string) => {
     const pathWithoutLocale = pathname.replace(`/${locale}`, '') || '/';
-    window.location.href = `/${newLocale}${pathWithoutLocale}`;
+    router.push(`/${newLocale}${pathWithoutLocale}`);
   };
 
   return (

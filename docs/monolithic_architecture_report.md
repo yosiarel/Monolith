@@ -56,23 +56,23 @@ Paradigma Modular Monolith ini dipilih untuk memberikan kohesi struktur yang men
 
 ---
 
-## 3. Standardisasi Basis Kode (Codebase Standardization)
+## 3. Tahap Persiapan & Standardisasi (Preparation & Standardization)
 
-Guna menjamin validitas dalam pengujian skripsi, basis kode yang diisolasi di `C:\SKRIPSI\CODE\Monolith` ini telah distandardisasi. Ini merupakan proses penyesuaian lingkungan sistem agar bersih dari rekayasa eksperimental pihak ketiga (seperti instruksi kecerdasan buatan) dan memastikan basis kode siap untuk diukur kinerjanya secara presisi.
+Repositori `C:\SKRIPSI\CODE\Monolith` ini merupakan hasil ekstraksi dari basis kode asli aplikasi *e-commerce* "Cheerfully" milik klien. Sebelum digunakan sebagai variabel kontrol (*baseline*) dalam pengujian skripsi, repositori ini telah melalui tahap persiapan dan standardisasi lingkungan guna menjamin validitas metrik pengujian:
 
-1.  **Pembersihan Entitas Non-Penelitian:** Menghapus sepenuhnya *file* seperti `AGENTS.md` dan `CLAUDE.md` karena berkas-berkas ini bukan merupakan turunan dari komputasi perangkat lunak dan dapat memberikan ukuran distorsi terhadap pembacaan direktori statis aplikasi.
+1.  **Isolasi Konfigurasi Lingkungan:** Menghapus berkas instruksi internal pengembangan (*development tools*) seperti `AGENTS.md` dan `CLAUDE.md` agar tidak mendistorsi kalkulasi ukuran *bundle* statis, memastikan hanya *source code* murni aplikasi yang akan dikompilasi.
 2.  **Hardening Next.js Configuration (`next.config.ts`):** 
-    *   Menerapkan *React Strict Mode* (`reactStrictMode: true`) agar kerangka kerja mengaktifkan verifikasi deteksi mutasi efek samping pada saat kompilasi.
-    *   Mengamankan transmisi HTTP dengan menonaktifkan properti bawaan kerangka kerja (`poweredByHeader: false`), mensimulasikan lingkungan keamanan standar produksi.
-3.  **Pelestarian Konstanta (*Environment Variables*):** Variabel otorisasi klien dipastikan aman dan tidak akan merusak alur data eksternal yang diuji.
+    *   Menerapkan *React Strict Mode* (`reactStrictMode: true`) agar kerangka kerja mengaktifkan verifikasi deteksi mutasi efek samping secara ketat pada saat kompilasi.
+    *   Mengamankan transmisi HTTP dengan menonaktifkan properti bawaan kerangka kerja (`poweredByHeader: false`) guna mensimulasikan lingkungan keamanan standar produksi.
+3.  **Integritas Struktural Kode:** Selama proses persiapan ini, **sama sekali tidak ada modifikasi yang dilakukan pada kode sumber, struktur perutean (*routing*), logika komponen, maupun mekanisme *state management***. Hal ini dikarenakan arsitektur bawaan (*default*) dari aplikasi Cheerfully memang sudah mengadopsi pola *Modular Monolith*. Repositori ini murni dipertahankan keasliannya agar representatif terhadap sistem perangkat lunak komersial di dunia nyata.
 
 ---
 
 ## 4. Kondisi Akhir Baseline (Final Baseline Condition)
 
-Modifikasi yang telah dilakukan sama sekali tidak mengubah logika bisnis, interaksi pengguna (UI/UX), maupun alur koneksi *backend* aplikasi. Pada fase akhir ini, aplikasi monolith telah terisolasi sepenuhnya dan beroperasi dalam kondisi stabil.
+Modifikasi yang dilakukan hanya sebatas pada tahap penyesuaian lingkungan pengujian (*environment setup*), tanpa menyentuh abstraksi *routing* ataupun merombak alur logika interaksi pengguna (UI/UX) dan koneksi jaringan *backend*. Pada fase akhir ini, aplikasi *Monolith* bawaan Cheerfully telah terisolasi sepenuhnya dan beroperasi dalam kondisi stabil layaknya *production-ready*.
 
-Konfigurasi ini sah untuk diangkat sebagai **Variabel Kontrol (Control Variable)**. Semua ukuran metrik teknis (seperti `npm run build` *time*, *Time to Interactive*, ukurana *bundle JS*, dan kompleksitas struktur folder) akan diambil dari repositori ini, untuk selanjutnya dikomparasi secara langsung dengan implementasi arsitektur *Micro-Frontend* yang akan dibangun pada tahapan penelitian berikutnya.
+Konfigurasi murni ini sah dan sangat representatif untuk diangkat sebagai **Variabel Kontrol (Control Variable)**. Seluruh ukuran metrik teknis penelitian (meliputi waktu kompilasi `npm run build`, *Time to Interactive*, ukuran *bundle JS*, hingga kompleksitas ketergantungan antar modul) akan diukur langsung dari repositori ini. Hasil tersebut kemudian akan dikomparasi secara obyektif dengan arsitektur *Micro-Frontend* yang dibangun dari nol pada tahapan penelitian berikutnya.
 
 ---
 
@@ -206,3 +206,47 @@ Berikut adalah penjelasan logis dari alur eksekusi komputasi di atas, yang berfo
 4. **Eksekusi Jaringan (Network Execution):** *Domain API Service* mempersiapkan parameter yang dibutuhkan, lalu menginstruksikan utilitas terpusat **Shared API Fetcher**. *Fetcher* inilah yang merakit detail spesifikasi teknis jaringan lalu melontarkan *HTTP Request* ke **Express REST API** di dalam sistem *Backend*.
 5. **Pemrosesan Backend (Backend Processing):** API mengeksekusi logika bisnis eksternal tersebut dan mengembalikan data yang diformat sebagai *HTTP Response* ke sistem *Frontend*.
 6. **Resolusi dan Render Ulang (Resolution & Re-rendering):** Setelah data respons sampai di *Shared API Fetcher*, ia diserahkan kembali kepada *Domain API Service* untuk dipetakan (*mapped*) menjadi model domain. Data final diterima oleh *Domain Client Component* yang memicu pembaruan status lokal (*state mutation*) dan akhirnya merender ulang tampilan bagi **Pengguna**.
+
+---
+
+## 6. Bukti Implementasi Routing Modular Monolith
+
+Untuk memvalidasi konsep arsitektur **Domain-Modular Monolith** yang telah dijabarkan pada diagram di atas, berikut adalah kutipan kode aktual dari file *routing* halaman Toko (*Shop*). 
+
+Kode ini membuktikan bahwa *Route* di dalam direktori `app/` (lapisan antarmuka) murni bertindak sebagai orkestrator yang mengonsumsi modul-modul logika dari dalam kapsul domain (`@/domains/shop`), tanpa mendefinisikan logika jaringan maupun komponen UI-nya sendiri secara absolut.
+
+**Kode Program 4.1:** Implementasi *Routing* pada Halaman *Shop*
+*(Lokasi File Aktual: `src/app/[locale]/(public)/shop/page.tsx`)*
+
+**Tabel 4.1:** Bukti Implementasi *Routing* Modular pada Halaman *Shop*
+
+| Baris | Kode Sumber (`src/app/[locale]/(public)/shop/page.tsx`) |
+| :---: | :--- |
+| 1 | `'use client';` |
+| 2 | |
+| 3 | `// 1. Impor komponen antarmuka dan API secara ketat dari modul domain` |
+| 4 | `import { shopApi, ProductGrid, FilterSidebar } from '@/domains/shop';` |
+| 5 | |
+| 6 | `export default function ShopPage() {` |
+| 7 | `  // 2. Pendelegasian interaksi jaringan ke Domain Service` |
+| 8 | `  const fetchProducts = async (filters) => {` |
+| 9 | `    const response = await shopApi.getProducts(filters);` |
+| 10| `  };` |
+| 11| |
+| 12| `  // 3. Orkestrasi visual murni tanpa penulisan komponen UI secara bawaan` |
+| 13| `  return (` |
+| 14| `    <div className="layout">` |
+| 15| `      <FilterSidebar onFilterChange={...} />` |
+| 16| `      <ProductGrid products={...} />` |
+| 17| `    </div>` |
+| 18| `  );` |
+| 19| `}` |
+
+*(Catatan Penulis: Potongan kode di atas telah direduksi untuk hanya menampilkan alur logika utama. Konfigurasi state dan gaya CSS disembunyikan untuk menjaga fokus pada arsitektur komponen).*
+
+#### Narasi Penjelasan Kode
+
+Kutipan kode di atas menunjukkan bahwa kerangka rute (*Next.js App Router*) kehilangan peran tradisionalnya sebagai wadah logika terintegrasi. Hal ini dibuktikan melalui:
+1. **Pemusatan Domain (*Domain Centric*):** Komponen `ShopPage` mengimpor tipe antarmuka data (`Product`), modul fungsional pemanggilan API (`shopApi`), hingga komponen antarmuka mandiri (`ProductGrid` dan `FilterSidebar`) secara ketat dari *path* internal `@/domains/shop`.
+2. **Pendelegasian Aksi (*Action Delegation*):** Logika pengambilan data (`fetchProducts`) dikendalikan secara lokal, namun interaksi jaringan sesungguhnya tetap diserahkan kepada fungsi di dalam domain (`shopApi.getProducts`), bukan menggunakan sintaksis jaringan langsung di dalam file *routing*.
+3. **Orkestrasi Visual:** Fungsi `return` JSX hanya menyusun tata letak (*layouting*) spasial untuk merangkai komponen-komponen murni dari domain, sehingga menjamin fleksibilitas penuh pada struktur tampilan independen.

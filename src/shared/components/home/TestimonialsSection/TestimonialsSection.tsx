@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useRef, useMemo } from 'react';
+import type { CSSProperties } from 'react';
 import { useTranslations } from 'next-intl';
 import { Star, MessageCircle, Move } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -48,7 +49,7 @@ function BubbleCard({
   item: Testimonial; 
   index: number; 
   theme: typeof PASTEL_BUBBLE_THEMES[0]; 
-  style: Record<string, any>;
+  style: CSSProperties;
   drag?: boolean | 'x' | 'y';
   dragConstraints?: React.RefObject<HTMLElement | null>;
   onPointerDown?: () => void;

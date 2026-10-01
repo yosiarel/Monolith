@@ -77,8 +77,9 @@ export default function RegisterPage() {
       );
 
       router.push(`/${locale}`);
-    } catch (err: any) {
-      swal.error('Gagal Mendaftar', err.message || 'Terjadi kesalahan saat pendaftaran.');
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Terjadi kesalahan saat pendaftaran.';
+      swal.error('Gagal Mendaftar', message);
     } finally {
       setIsSubmitting(false);
     }
