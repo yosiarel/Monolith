@@ -97,6 +97,7 @@ jobs:
             sum_time += $2;
             sum_size += $3;
             sum_static += $4;
+            if ($6 == "TRUE") marker_found++;
             times[count] = $2;
             if (count == 1 || $2 < min_time) min_time = $2;
             if (count == 1 || $2 > max_time) max_time = $2;
@@ -131,6 +132,8 @@ jobs:
             printf "\n";
             printf "  Total Client Assets (KB):\n";
             printf "    Mean   : %.2f KB\n", avg_static;
+            printf "\n";
+            printf "  Baris dengan marker terverifikasi: %d dari %d\n", marker_found, count;
           }' monolith-benchmark-incremental-results.csv
 
           echo ""

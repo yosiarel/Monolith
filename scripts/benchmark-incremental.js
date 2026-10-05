@@ -36,7 +36,30 @@ if (Number.isNaN(ITERATION) || ITERATION < 0) {
 const BASELINE_MARKER = "#f0c84d";
 const markerFor = (iteration) => "#C8A0" + String(iteration).padStart(2, "0");
 
-const CSV_HEADER = "Iteration,Build_Time_Seconds,Bundle_Size_KB,Static_Size_KB,Marker";
+/** Menelusuri semua berkas di dalam sebuah direktori, rekursif. */
+function walkFiles(dirPath, acc = []) {
+  if (!fs.existsSync(dirPath)) return acc;
+  for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
+    const fullPath = path.join(dirPath, entry.name);
+    if (entry.isSymbolicLink()) continue;
+    if (entry.isDirectory()) walkFiles(fullPath, acc);
+    else if (entry.isFile()) acc.push(fullPath);
+  }
+  return acc;
+}
+
+/** Memastikan marker benar-benar ikut terkompilasi ke CSS hasil build. */
+function markerArtifacts(marker) {
+  const needle = marker.toLowerCase();
+  const found = [];
+  for (const file of walkFiles(STATIC_DIR)) {
+    if (!/\.(css|js)$/.test(file)) continue;
+    if (fs.readFileSync(file, "utf8").toLowerCase().includes(needle)) found.push(file);
+  }
+  return found;
+}
+
+const CSV_HEADER = "Iteration,Build_Time_Seconds,Bundle_Size_KB,Static_Size_KB,Marker,Marker_Found";
 
 // Recursively calculates total size (bytes) of all files in a directory
 function getDirSizeBytes(dirPath) {
@@ -114,6 +137,10 @@ function applyMarker(iteration) {
   console.log(`      Client assets: ${formatBytes(staticSizeBytes)} (${staticSizeKB.toFixed(2)} KB)`);
   console.log("");
 
+  const markerFiles = markerArtifacts(marker);
+  const markerFound = markerFiles.length > 0;
+  console.log(`      Marker di hasil build: ${markerFound ? markerFiles.length + " berkas, mis. " + path.relative(ROOT_DIR, markerFiles[0]) : "TIDAK DITEMUKAN"}`);
+  console.log("");
   console.log("[4/4] Menulis hasil ke CSV...");
   if (ITERATION === 0) {
     console.log("      Warm-up selesai; cache dibiarkan hidup dan baris tidak ditulis.");
@@ -126,7 +153,7 @@ function applyMarker(iteration) {
     console.log("      Header CSV ditulis.");
   }
 
-  const row = `${ITERATION},${buildTimeSec.toFixed(3)},${bundleSizeKB.toFixed(2)},${staticSizeKB.toFixed(2)},${marker}\n`;
+  const row = `${ITERATION},${buildTimeSec.toFixed(3)},${bundleSizeKB.toFixed(2)},${staticSizeKB.toFixed(2)},${marker},${markerFound ? "TRUE" : "FALSE"}\n`;
   fs.appendFileSync(CSV_FILE, row, "utf-8");
   console.log(`      Baris ditambahkan: ${row.trim()}`);
   console.log("");
