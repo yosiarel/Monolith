@@ -117,7 +117,7 @@ export function Header() {
             className={styles.logoIcon}
             aria-hidden="true"
           />
-          Cheerfully
+          <span className={styles.logoText}>Cheerfully</span>
         </Link>
 
         {/* Desktop Nav */}
