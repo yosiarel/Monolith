@@ -90,7 +90,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           );
 
           const data = (await res.json()) as AuthResponse;
-          if (!res.ok || !data.success) return false;
+          if (!res.ok || !data.success) {
+            console.error('[Google OAuth] Backend responded with error:', res.status, data);
+            return false;
+          }
 
           // Attach backend data to the user object
           user.id = data.data.user.id;
@@ -98,7 +101,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           user.accessToken = data.data.accessToken;
 
           return true;
-        } catch {
+        } catch (error) {
+          console.error('[Google OAuth] Failed to synchronize user with backend:', error);
           return false;
         }
       }

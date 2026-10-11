@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { User as UserIcon, Package, LogOut } from 'lucide-react';
+import { User as UserIcon, Package } from 'lucide-react';
 import { swal } from '@/shared/lib/sweetalert';
 import { useAuthStore } from '@/domains/auth';
 import { userApi } from '@/domains/user';
@@ -15,7 +15,7 @@ export default function ProfilePage() {
   const router = useRouter();
   const t = useTranslations('profile');
 
-  const { user, token, updateUser, logout } = useAuthStore();
+  const { user, token, updateUser } = useAuthStore();
   const [name, setName] = useState(user?.name || '');
   const [phone, setPhone] = useState(user?.phone || '');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -57,16 +57,6 @@ export default function ProfilePage() {
     }
   };
 
-  const handleLogout = () => {
-    swal.confirm('Keluar Akun?', 'Apakah Anda yakin ingin keluar dari akun ini?').then((res) => {
-      if (res.isConfirmed) {
-        logout();
-        swal.toast('Berhasil keluar', 'info');
-        router.push(`/${locale}`);
-      }
-    });
-  };
-
   return (
     <div className={styles.page}>
       <div className={styles.container}>
@@ -83,15 +73,6 @@ export default function ProfilePage() {
               <Package size={18} />
               <span>{t('orders')}</span>
             </Link>
-            <button
-              type="button"
-              className={styles.sidebarLink}
-              onClick={handleLogout}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-destructive)' }}
-            >
-              <LogOut size={18} />
-              <span>Keluar</span>
-            </button>
           </aside>
 
           {/* Main Content */}
